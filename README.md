@@ -1,37 +1,67 @@
-# PA-GNDE · Continuous-time graph representation learning
+# PA-GNDE · 在两次交互之间，节点状态如何变化？
 
-[![CPU checks](https://github.com/chrisxu003/pa-gnde/actions/workflows/test.yml/badge.svg)](https://github.com/chrisxu003/pa-gnde/actions/workflows/test.yml)
+*Continuous-time graph representation learning with degree-biased attention and event-driven updates*
 
-只训练一次事件预测模型，冻结编码器与解码器，再检验即时连边、固定时间窗连边和未来节点活跃度排序三个任务。
+[![CPU checks](https://github.com/chrisxu003/pa-gnde/actions/workflows/test.yml/badge.svg)](https://github.com/chrisxu003/pa-gnde/actions/workflows/test.yml)　[连续时间编码器](src/pa_gnde/dynamic_gnde.py) · [事件回放与下游任务](src/pa_gnde/study.py) · [复验指南](REPRODUCE.md)
 
-Continuous-time node representations with degree-biased graph attention and event updates.
+假设 A 在 09:00 给 B 发了一条消息，09:17 又同时联系了 C 和 D。模型既要处理没有新消息的 17 分钟，也要保证 09:17 的两条消息不会因存储顺序而互相泄漏。PA-GNDE 把节点状态的变化分成两个过程，事件之间连续演化，事件到达时离散更新。
 
-[核心模型](src/pa_gnde/dynamic_gnde.py) · [实验实现](src/pa_gnde/study.py) · [复验指南](REPRODUCE.md) · [基础示例](QUICKSTART.md) · [关键测试](tests/test_transfer.py)
+## 沿着一条时间线读代码
 
-## 连续时间动态图编码器的三任务复用
+| 时刻 | 状态与操作 | 此时可用的信息 |
+| --- | --- | --- |
+| 09:00 后 | 将 A→B 加入历史有向图，更新双方记忆 | 已发生的事件 |
+| 09:00 到 09:17 | 在固定历史图上积分，得到下一组事件到达前的节点状态 | 09:00 及以前的连接和经过的时间 |
+| 09:17 评分 | 对 A→C、A→D 和各自的替代目标一起打分 | 同一份事件前状态 |
+| 09:17 写回 | GRU 分别生成端点更新，A 收到的两份更新取均值 | 本组真实事件从此刻起进入后续历史 |
 
-**CollegeMsg**
+[StreamState](src/pa_gnde/study.py)把 `predict` 和 `observe` 分开。历史支持图只保留不同的有向边，同时另存每条边的出现次数。重复交互可以更新记忆和频次，但不会在支持图上添加重复边。
 
-使用 CollegeMsg 开头的 150 条非自环事件，89 个节点，训练、验证和测试分别为 97、23、30 条事件。每个种子有 13 个可评估的完整未来窗口。下表是当前实现的独立实验结果，训练 4 轮，使用 7、19、42 三个种子。数值为跨种子均值和总体标准差。
+### 连续演化由什么驱动？
 
-| 指标 | 均值 | 标准差 |
-| --- | ---: | ---: |
-| 即时 ROC-AUC | 0.7181 | 0.0311 |
-| 历史频次即时 ROC-AUC | 0.5978 | 0.0300 |
-| 固定窗口 ROC-AUC | 0.7024 | 0.0611 |
-| 历史频次窗口 ROC-AUC | 0.6119 | 0.0000 |
-| 固定窗口 AP | 0.0031 | 0.0020 |
-| 历史频次窗口 AP | 0.0203 | 0.0000 |
-| 活跃度 NDCG@50 | 0.4419 | 0.0335 |
-| 历史频次 NDCG@50 | 0.4012 | 0.0000 |
+两组事件之间，节点记忆矩阵 H 按以下微分方程演化。其中 G 是截至上一组事件的有向图，d 是从该图计算的节点度。
 
-模型在这个时间前缀的两项 AUC 和活跃度排序上高于历史频次，固定窗口 AP 则低于对照。窗口任务包含全部候选对，正例非常稀少，必须结合 AP 解读。每个锚点枚举节点对的成本为节点数平方，大图宜按时间前缀验证。
+```math
+\frac{dH(t)}{dt}=\operatorname{GAT}_{\theta}(H(t),G,d)-\lambda H(t),\qquad \lambda=\operatorname{softplus}(a)
+```
 
-[查看逐种子记录](benchmarks/case.json) · [数据要求与评估口径](REPRODUCE.md)
+- **图上的传播。** 每个注意力头将两端表示的匹配分数与基于节点对数度的可学习偏置相加。按同一接收节点的入边做 softmax 时，共享的接收端常数项会抵消，邻居间的度差异才会改变相对权重。度偏置的方向由训练决定。
+- **经过的时间。** 衰减项让状态随间隔长度变化。少于 10 条不同历史有向边时只做指数衰减。达到阈值后使用 Dormand–Prince 求解器积分，再做层归一化。相同时间戳之间的时间差为零，直接沿用事件前状态。
+- **离散更新。** [DynamicGNDE.jump](src/pa_gnde/dynamic_gnde.py)将双方记忆、事件时间编码和常量事件标记拼接后送入 GRU。只有真实事件触发写回，抽样得到的替代目标只参与评分。
 
-## 从安装到复验
+## 一次训练如何支持三种任务？
 
-在仓库根目录使用干净的 Python 3.11 虚拟环境。以下命令使用带不规则时间间隔的合成交互流，无需下载研究数据。四轮短训练用于检查数值可复现性。上表的实际数据实验另见[完整命令](REPRODUCE.md)。
+每条训练事件配一个替代目标，排除源节点和同一时刻该源的所有真实目标。模型用二元交叉熵区分真实和替代配对。默认每 8 个时间组更新一次参数并截断跨块梯度，按验证集 AP 选择检查点。
+
+**每个种子只选一套权重。** 保存编码器、训练结束时的节点记忆、节点映射与截止时间。加载时先重放训练历史，核对恢复的记忆，再经过验证段进入测试。评估期间参数冻结，节点记忆仍随已观察到的新事件更新。
+
+| 任务 | 何时读取表示 | 怎样得到预测 |
+| --- | --- | --- |
+| 即时连边 | 演化到当前事件时刻，尚未写入该事件 | 比较真实配对与替代配对的解码分数 |
+| 固定窗口连边 | 已回放到锚点 t，尚未读入未来事件 | 为全部非自环有向节点对打分，检查其是否出现在未来区间 `(t, t+Δ]` |
+| 节点活跃度排序 | 与固定窗口任务共用锚点和边分数 | 汇总每个节点所有出入候选边的预测概率，按未来参与的真实事件次数评价前 50 名 |
+
+默认每隔两个测试时间组设置一次窗口锚点，窗口长度由训练期间隔中位数的四倍确定。[冻结参数与窗口边界测试](tests/test_transfer.py)检查评估前后权重一致，并验证左开右闭的时间边界。
+
+## 为什么窗口 AUC 上升，AP 却下降？
+
+CollegeMsg 案例取前 150 条非自环交互，共 89 个节点。训练、验证和测试分别有 97、23 和 30 条事件。训练 4 轮，按种子 7、19、42 求均值。对照使用历史有向交互次数，节点排序则汇总历史出入次数。
+
+| 评估任务 | 指标 | PA-GNDE | 历史频次 |
+| --- | --- | ---: | ---: |
+| 即时连边 | ROC-AUC | 0.7181 | 0.5978 |
+| 即时连边 | AP | 0.7156 | 0.6085 |
+| 固定窗口 | ROC-AUC | 0.7024 | 0.6119 |
+| 固定窗口 | AP | 0.0031 | 0.0203 |
+| 活跃度排序 | NDCG@50 | 0.4419 | 0.4012 |
+
+即时任务为一条真实事件配一个负例，固定窗口则枚举 **89 × 88 = 7,832 个候选对**。13 个有效窗口中，每个窗口只有 1 到 5 个不同的正例对。模型可以把真实边排在大多数负例前面，同时在榜单最前面留下足够多的误报，使 AP 很低。这组结果说明，评价稀疏关系发现时应同时观察两项指标。
+
+逐窗计算结果保存在 `evaluation.windows` 中。解码器分批打分，但枚举全部有向对的总开销仍随节点数平方增长。这里的评估预先给定节点集合，未测试全新节点的冷启动。
+
+## 两个运行入口
+
+**复验上述训练流程**　从仓库根目录的 Python 3.11 虚拟环境执行以下命令。默认使用内置不规则事件流和新输出目录。
 
 ```bash
 python -m pip install torch==2.2.1 --index-url https://download.pytorch.org/whl/cpu
@@ -41,8 +71,6 @@ python -m pa_gnde.research --epochs 4 --seeds 7 19 42 --out outputs/reference
 python -m pa_gnde.research --out outputs/reference --verify
 ```
 
-训练保存每个种子的模型与 `report.json`。最后一条命令在新进程中加载检查点，重新计算评估结果，发生偏差时以非零状态退出。要与已提交的[数值基准](benchmarks/reference.json)核对，可在最后一条命令末尾加 `--reference benchmarks/reference.json`。
+在复验命令后加 `--reference benchmarks/reference.json` 可以比较[内置实验基准](benchmarks/reference.json)。使用真实事件流时，按[CollegeMsg 数据与命令](REPRODUCE.md)运行，对照[逐种子结果](benchmarks/case.json)。
 
-## 研究范围
-
-此处记录本仓库的评估协议和本次 CPU 实验。原始研究数据、历史权重与整套论文对照实验未随仓库分发。
+**导出一个时间截面的节点向量**　[轻量示例](QUICKSTART.md)使用另一套支持事件特征的编码器，会补齐反向边。上表使用研究入口 `pa_gnde.research` 的有向图实现。两套入口的图定义和检查点不同。
