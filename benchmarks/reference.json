@@ -1,0 +1,117 @@
+{
+  "config": {
+    "chunk": 8,
+    "epochs": 4,
+    "format": "csv",
+    "horizon": 0.0,
+    "limit": 0,
+    "negative": "uniform",
+    "seconds_per_unit": 86400.0,
+    "seeds": [
+      7,
+      19,
+      42
+    ],
+    "stride": 2,
+    "top": 50,
+    "width": 16
+  },
+  "input_sha256": "builtin-v1",
+  "project": "pa_gnde",
+  "runs": [
+    {
+      "metrics": {
+        "history_instant_ap": 0.8646384479717815,
+        "history_instant_auc": 0.8518518518518519,
+        "history_ndcg": 0.707210765018859,
+        "history_window_ap": 0.2530406101834673,
+        "history_window_auc": 0.7983821630762724,
+        "model_instant_ap": 0.5074768282249643,
+        "model_instant_auc": 0.4351851851851852,
+        "model_ndcg": 0.6650101497951992,
+        "model_window_ap": 0.040909353473938814,
+        "model_window_auc": 0.44584479742539457
+      },
+      "seed": 7
+    },
+    {
+      "metrics": {
+        "history_instant_ap": 0.8790849673202614,
+        "history_instant_auc": 0.8657407407407407,
+        "history_ndcg": 0.707210765018859,
+        "history_window_ap": 0.2530406101834673,
+        "history_window_auc": 0.7983821630762724,
+        "model_instant_ap": 0.5417402680177598,
+        "model_instant_auc": 0.5555555555555555,
+        "model_ndcg": 0.7146599150254008,
+        "model_window_ap": 0.056198628548808686,
+        "model_window_auc": 0.5191056593489041
+      },
+      "seed": 19
+    },
+    {
+      "metrics": {
+        "history_instant_ap": 0.8229016354016354,
+        "history_instant_auc": 0.8472222222222222,
+        "history_ndcg": 0.707210765018859,
+        "history_window_ap": 0.2530406101834673,
+        "history_window_auc": 0.7983821630762724,
+        "model_instant_ap": 0.5856531150843948,
+        "model_instant_auc": 0.4722222222222222,
+        "model_ndcg": 0.7280154536199855,
+        "model_window_ap": 0.07331383918729949,
+        "model_window_auc": 0.5579196756927913
+      },
+      "seed": 42
+    }
+  ],
+  "runtime": {
+    "device": "CPU",
+    "python": "3.11",
+    "system": "Windows",
+    "torch": "2.2.1"
+  },
+  "schema": 1,
+  "summary": {
+    "history_instant_ap": {
+      "mean": 0.8555416835645594,
+      "sd": 0.02382162936464816
+    },
+    "history_instant_auc": {
+      "mean": 0.8549382716049383,
+      "sd": 0.007868857274062923
+    },
+    "history_ndcg": {
+      "mean": 0.707210765018859,
+      "sd": 0.0
+    },
+    "history_window_ap": {
+      "mean": 0.2530406101834673,
+      "sd": 0.0
+    },
+    "history_window_auc": {
+      "mean": 0.7983821630762724,
+      "sd": 0.0
+    },
+    "model_instant_ap": {
+      "mean": 0.5449567371090396,
+      "sd": 0.031996272822974854
+    },
+    "model_instant_auc": {
+      "mean": 0.48765432098765427,
+      "sd": 0.050337982809568145
+    },
+    "model_ndcg": {
+      "mean": 0.7025618394801952,
+      "sd": 0.027107067361809723
+    },
+    "model_window_ap": {
+      "mean": 0.05680727373668233,
+      "sd": 0.013236074702881523
+    },
+    "model_window_auc": {
+      "mean": 0.50762337748903,
+      "sd": 0.04646917747062846
+    }
+  }
+}

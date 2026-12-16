@@ -1,5 +1,6 @@
 import pytest
-from pa_gnde.events import sample, prepare
+
+from pa_gnde.events import prepare, sample
 
 
 def test_chronology_and_negative_sampling():

@@ -1,8 +1,10 @@
 import math
+
 import torch
-from pa_gnde.events import sample, prepare
+
+from pa_gnde.events import prepare, sample
+from pa_gnde.experiment import experiment, make_model, replay
 from pa_gnde.model import ODEFunc
-from pa_gnde.experiment import make_model, experiment, replay
 
 
 def test_degrees_count_unique_neighbors_and_ignore_self_loops():
