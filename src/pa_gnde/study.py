@@ -83,10 +83,10 @@ def validation(model, d):
     return float(average_precision_score(y, pred))
 
 
-def train(d, c, seed):
+def train(d, c, seed, factory=build):
     if min(c["chunk"], c["stride"], c["top"]) < 1 or c["horizon"] < 0:
         raise ValueError("Invalid window or optimizer settings")
-    model = build(d, c)
+    model = factory(d, c)
     opt = torch.optim.Adam(model.parameters(), lr=0.003)
     best = -1.0
     history = []

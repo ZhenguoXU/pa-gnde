@@ -2,6 +2,8 @@
 
 [返回首页](README.md) · [基础操作](QUICKSTART.md) · [训练与评估源码](src/pa_gnde/study.py)
 
+另见[Hep-Th 日期匹配与同一编码器的三任务对照](PAPER_REPRODUCTION.md)。该实验使用独立的输入配置、检查点与数值基准。
+
 ## 1. 准备数据
 
 事件 CSV 包含 `source,target,time`。`--format snap` 使用空白分隔的秒级三列事件文件，可直接读取 gzip。按时间排序，合并相同时间戳，默认一天为一个时间单位。研究主干使用常量事件标记。事件特征版本见轻量示例。节点编号映射和训练末状态一同写入检查点。

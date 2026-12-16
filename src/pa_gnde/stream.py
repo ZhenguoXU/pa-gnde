@@ -93,6 +93,10 @@ def read_stream(path, cfg):
 
 def prepare(path, cfg, seed):
     ids, rows = read_stream(path, cfg)
+    return grouped(ids, rows, cfg, seed)
+
+
+def grouped(ids, rows, cfg, seed):
     rng = random.Random(seed)
     groups = []
     history = [set() for _ in ids]
