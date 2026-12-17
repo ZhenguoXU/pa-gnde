@@ -2,7 +2,7 @@
 
 *Continuous-time graph representation learning with degree-biased attention and event-driven updates*
 
-[![CPU checks](https://github.com/chrisxu003/pa-gnde/actions/workflows/test.yml/badge.svg)](https://github.com/chrisxu003/pa-gnde/actions/workflows/test.yml)　[连续时间编码器](src/pa_gnde/dynamic_gnde.py) · [事件回放与下游任务](src/pa_gnde/study.py) · [复验指南](REPRODUCE.md)
+[![CPU checks](https://github.com/ZhenguoXU/pa-gnde/actions/workflows/test.yml/badge.svg)](https://github.com/ZhenguoXU/pa-gnde/actions/workflows/test.yml)　[连续时间编码器](src/pa_gnde/dynamic_gnde.py) · [事件回放与下游任务](src/pa_gnde/study.py) · [复验指南](REPRODUCE.md)
 
 假设 A 在 09:00 给 B 发了一条消息，09:17 又同时联系了 C 和 D。模型既要处理没有新消息的 17 分钟，也要保证 09:17 的两条消息不会因存储顺序而互相泄漏。PA-GNDE 把节点状态的变化分成两个过程，事件之间连续演化，事件到达时离散更新。
 
